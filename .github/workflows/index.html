@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clan Manager — Android Companion APK Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #07090f;
+      color: #f1f5f9;
+    }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(22, 28, 42, 0.78), rgba(11, 15, 25, 0.9));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .flame-btn {
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #dc2626 100%);
+      box-shadow: 0 12px 30px -6px rgba(249, 115, 22, 0.55);
+    }
+    .flame-btn:hover {
+      filter: brightness(1.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative overflow-x-hidden bg-[#07090f] text-slate-100">
+  <div
+    class="pointer-events-none fixed inset-0 z-0"
+    style="background: radial-gradient(circle at 50% 0%, rgba(249, 115, 22, 0.2), rgba(239, 68, 68, 0.06) 45%, transparent 75%);"
+  ></div>
+
+  <div
+    id="toastBanner"
+    class="hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl border border-orange-500/40 bg-slate-900/95 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur-xl items-center gap-2.5"
+  >
+    <span class="h-2.5 w-2.5 rounded-full bg-orange-400 animate-pulse shrink-0"></span>
+    <span id="toastMessage">Notification</span>
+  </div>
+
+  <header class="relative z-10 border-b border-white/10 bg-slate-950/70 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-2xl flame-btn text-white font-extrabold text-lg">
+          C
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="headerAppName" class="text-base font-extrabold tracking-tight text-white sm:text-lg">
+              Clan Manager
+            </span>
+            <span
+              id="headerVersionBadge"
+              class="rounded-full border border-orange-400/30 bg-orange-500/15 px-2.5 py-0.5 text-xs font-semibold text-orange-300"
+            >
+              v1.0.0
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Android Companion App</p>
+        </div>
+      </div>
+
+      <button
+        id="openAdminBtn"
+        type="button"
+        class="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:border-orange-400/40 hover:text-white"
+        aria-label="Open Admin Portal"
+      >
+        <span id="adminLockEmoji">🔒</span>
+        <span id="adminLockLabel">Admin</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="relative z-10 mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12 space-y-8">
+    <section class="glass-panel rounded-3xl border border-white/10 p-6 sm:p-10">
+      <div class="inline-flex items-center gap-2 rounded-full border border-orange-400/25 bg-orange-500/10 px-3 py-1 text-xs font-medium text-orange-300 mb-4">
+        <span>Universal Companion App</span>
+      </div>
+
+      <h1 id="heroTitle" class="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+        Clan Manager
+      </h1>
+
+      <p id="heroTagline" class="mt-2 text-base font-medium text-orange-300 sm:text-lg">
+        Track wars, review CWL rankings, and stay organized with a sleek Liquid Glass interface.
+      </p>
+
+      <div class="mt-5 space-y-3 text-sm leading-relaxed text-slate-300 sm:text-base max-w-3xl">
+        <p id="heroDescription">
+          Clan Manager is a clean Android companion built for strategy-focused players who want clear war tracking,
+          organized daily war and Clan War League (CWL) history, and member performance insights without cluttered menus.
+        </p>
+        <p class="text-slate-400">
+          Designed as a neutral universal tool with no hardcoded clan data, it pairs a Smoke &amp; Fire login screen,
+          live war progress tracking, separated war and CWL logs, and CWL Hub leaderboards in a responsive dark glass experience.
+        </p>
+      </div>
+
+      <div class="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+          <h2 class="text-sm font-bold text-white">Live War Tracking</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate-400">
+            Follow active war stars, destruction percentages, and attack progress clearly.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+          <h2 class="text-sm font-bold text-white">War &amp; CWL History</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate-400">
+            Keep daily war records separate from monthly CWL season archives.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+          <h2 class="text-sm font-bold text-white">CWL Hub &amp; Rankings</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate-400">
+            View league tiers and member contribution standings in one place.
+          </p>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-slate-950/60 p-4">
+          <h2 class="text-sm font-bold text-white">Smoke &amp; Fire UI</h2>
+          <p class="mt-1 text-xs leading-relaxed text-slate-400">
+            Smooth dark glass surfaces with high legibility on Android screens.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="glass-panel rounded-3xl border border-white/10 p-6 sm:p-8">
+      <div class="mb-5 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white sm:text-xl">App Screenshots</h2>
+          <p class="text-xs text-slate-400">Preview of the Clan Manager Android interface</p>
+        </div>
+        <span id="screenshotCountBadge" class="rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+          0 images
+        </span>
+      </div>
+
+      <div id="screenshotsGrid" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <section id="downloadSection" class="glass-panel rounded-3xl border border-orange-500/25 p-6 sm:p-8">
+      <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+        <div class="space-y-2">
+          <span class="inline-block rounded-full bg-orange-500/15 px-3 py-1 text-xs font-semibold text-orange-300">
+            Android Package (.APK)
+          </span>
+          <h2 class="text-xl font-extrabold text-white sm:text-2xl">
+            Download Clan Manager
+          </h2>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 sm:text-sm">
+            <span>Version: <strong id="downloadVersionText" class="text-white">v1.0.0</strong></span>
+            <span>•</span>
+            <span>Size: <strong id="downloadSizeText" class="text-white">18.4 MB</strong></span>
+            <span>•</span>
+            <span id="cloudStatusText" class="text-slate-400">Ready</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            id="downloadApkBtn"
+            type="button"
+            class="inline-flex items-center justify-center gap-2 rounded-2xl flame-btn px-6 py-3.5 text-sm font-bold text-white transition active:scale-[0.99]"
+          >
+            <span>⬇</span>
+            <span>Download APK</span>
+          </button>
+          <a
+            id="directApkLink"
+            href="#"
+            download="Clan-Manager-v1.0.0.apk"
+            class="hidden rounded-2xl border border-white/15 bg-white/5 px-4 py-3.5 text-xs font-semibold text-orange-300 hover:border-orange-400/40"
+          >
+            Direct File
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="relative z-10 border-t border-white/10 bg-slate-950/75 py-5 text-center text-xs text-slate-400">
+    Clan Manager • Android Companion App
+  </footer>
+
+  <div
+    id="adminModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+  >
+    <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-white/10 bg-slate-900/95 p-6 shadow-2xl">
+      <div class="mb-5 flex items-center justify-between border-b border-white/10 pb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/15 text-base">
+            🔒
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-white">Admin Access</h3>
+            <p id="adminModalSubtitle" class="text-xs text-slate-400">
+              Sign in with your authorized admin account
+            </p>
+          </div>
+        </div>
+        <button
+          id="closeAdminBtn"
+          type="button"
+          class="rounded-xl p-2 text-slate-400 hover:bg-white/10 hover:text-white"
+          aria-label="Close Admin Modal"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label for="adminEmailInput" class="mb-1 block text-xs font-medium text-slate-300">
+            Admin Email
+          </label>
+          <input
+            id="adminEmailInput"
+            type="email"
+            required
+            placeholder="admin@example.com"
+            class="w-full rounded-xl border border-white/10 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="adminPasswordInput" class="mb-1 block text-xs font-medium text-slate-300">
+            Password
+          </label>
+          <input
+            id="adminPasswordInput"
+            type="password"
+            required
+            placeholder="••••••••"
+            class="w-full rounded-xl border border-white/10 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-orange-500 focus:outline-none"
+          />
+        </div>
+
+        <p id="adminAuthError" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-300"></p>
+
+        <button
+          id="adminLoginSubmitBtn"
+          type="submit"
+          class="w-full rounded-xl flame-btn py-3 text-sm font-bold text-white transition"
+        >
+          Sign In
+        </button>
+      </form>
+
+      <div id="adminDashboardView" class="hidden space-y-5">
+        <div class="flex items-center justify-between rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-xs">
+          <span class="text-emerald-200">
+            Signed in: <strong id="signedInAdminEmail">Admin</strong>
+          </span>
+          <button
+            id="adminSignOutBtn"
+            type="button"
+            class="font-semibold text-emerald-300 hover:text-white"
+          >
+            Sign out
+          </button>
+        </div>
+
+        <div class="space-y-3 rounded-2xl border border-white/10 bg-slate-950/65 p-4">
+          <h4 class="text-sm font-bold text-white">Publish APK Release</h4>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="releaseVersionInput" class="mb-1 block text-xs text-slate-400">Version</label>
+              <input
+                id="releaseVersionInput"
+                type="text"
+                placeholder="v1.0.0"
+                class="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-orange-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="releaseSizeInput" class="mb-1 block text-xs text-slate-400">File Size</label>
+              <input
+                id="releaseSizeInput"
+                type="text"
+                placeholder="18.4 MB"
+                class="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-orange-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="apkFileInput" class="mb-1 block text-xs text-slate-400">Select .APK File</label>
+            <input
+              id="apkFileInput"
+              type="file"
+              accept=".apk,application/vnd.android.package-archive"
+              class="block w-full text-xs text-slate-300 file:mr-3 file:rounded-xl file:border-0 file:bg-orange-500/20 file:px-3 file:py-2 file:font-semibold file:text-orange-300 hover:file:bg-orange-500/30"
+            />
+          </div>
+
+          <button
+            id="publishReleaseBtn"
+            type="button"
+            class="w-full rounded-xl flame-btn py-2.5 text-xs font-bold text-white transition"
+          >
+            Save &amp; Publish Release
+          </button>
+        </div>
+
+        <div class="space-y-3 rounded-2xl border border-white/10 bg-slate-950/65 p-4">
+          <h4 class="text-sm font-bold text-white">Add Screenshot</h4>
+          <div>
+            <label for="screenshotTitleInput" class="mb-1 block text-xs text-slate-400">Caption (Optional)</label>
+            <input
+              id="screenshotTitleInput"
+              type="text"
+              placeholder="Live War Overview"
+              class="w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2 text-xs text-white focus:border-orange-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="screenshotFileInput" class="mb-1 block text-xs text-slate-400">Image File</label>
+            <input
+              id="screenshotFileInput"
+              type="file"
+              accept="image/*"
+              class="block w-full text-xs text-slate-300 file:mr-3 file:rounded-xl file:border-0 file:bg-white/10 file:px-3 file:py-2 file:font-semibold file:text-white hover:file:bg-white/20"
+            />
+          </div>
+          <button
+            id="uploadScreenshotBtn"
+            type="button"
+            class="w-full rounded-xl border border-white/15 bg-white/10 py-2.5 text-xs font-bold text-white transition hover:bg-white/15"
+          >
+            Upload Screenshot
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="lightboxModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md"
+  >
+    <div class="w-full max-w-3xl rounded-3xl border border-white/10 bg-slate-900 p-4 shadow-2xl">
+      <div class="mb-3 flex items-center justify-between">
+        <h4 id="lightboxTitle" class="text-sm font-bold text-white">Screenshot Preview</h4>
+        <button
+          id="closeLightboxBtn"
+          type="button"
+          class="rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/20"
+        >
+          Close
+        </button>
+      </div>
+      <img
+        id="lightboxImg"
+        src=""
+        alt="App screenshot preview"
+        class="max-h-[75vh] w-full rounded-2xl bg-black object-contain"
+      />
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = window.__SUPABASE_URL__ || 'YOUR_SUPABASE_PROJECT_URL';
+    const SUPABASE_ANON_KEY = window.__SUPABASE_ANON_KEY__ || 'YOUR_SUPABASE_ANON_KEY';
+
+    const hasValidSupabaseConfig =
+      Boolean(SUPABASE_URL) &&
+      Boolean(SUPABASE_ANON_KEY) &&
+      !SUPABASE_URL.includes('YOUR_SUPABASE_PROJECT_URL') &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+
+    let supabaseClient = null;
+    if (hasValidSupabaseConfig && window.supabase && typeof window.supabase.createClient === 'function') {
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (err) {
+        console.error('Supabase client creation failed:', err);
+      }
+    }
+
+    const STORAGE_KEY = 'clan_manager_release_state_v1';
+
+    let releaseState = {
+      id: null,
+      appName: 'Clan Manager',
+      version: 'v1.0.0',
+      fileSize: '18.4 MB',
+      apkFileName: 'Clan-Manager-v1.0.0.apk',
+      apkDownloadUrl: '',
+      screenshots: []
+    };
+
+    let currentSessionUser = null;
+
+    function showToast(message) {
+      const banner = document.getElementById('toastBanner');
+      const textEl = document.getElementById('toastMessage');
+      if (!banner || !textEl) return;
+      textEl.textContent = message;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 3600);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return releaseState.fileSize || '18.4 MB';
+      const mb = bytes / (1024 * 1024);
+      return mb >= 1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    function saveLocalFallbackState() {
+      try {
+        const safeCopy = {
+          ...releaseState,
+          apkDownloadUrl: releaseState.apkDownloadUrl && releaseState.apkDownloadUrl.startsWith('http')
+            ? releaseState.apkDownloadUrl
+            : '',
+          screenshots: (releaseState.screenshots || []).filter(
+            (s) => s && typeof s.url === 'string' && s.url.startsWith('http')
+          )
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(safeCopy));
+      } catch (err) {
+        console.warn('Local storage write skipped:', err);
+      }
+    }
+
+    function loadLocalFallbackState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          releaseState = {
+            ...releaseState,
+            ...parsed,
+            screenshots: Array.isArray(parsed.screenshots) ? parsed.screenshots : []
+          };
+        }
+      } catch (err) {
+        console.warn('Local storage read skipped:', err);
+      }
+    }
+
+    function renderScreenshotsGrid() {
+      const grid = document.getElementById('screenshotsGrid');
+      const badge = document.getElementById('screenshotCountBadge');
+      const shots = Array.isArray(releaseState.screenshots) ? releaseState.screenshots : [];
+
+      if (badge) {
+        badge.textContent = `${shots.length} ${shots.length === 1 ? 'image' : 'images'}`;
+      }
+      if (!grid) return;
+
+      grid.innerHTML = '';
+
+      if (shots.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'col-span-full rounded-2xl border border-dashed border-white/15 bg-slate-950/50 py-10 text-center text-xs text-slate-400';
+        empty.textContent = 'No screenshots published yet.';
+        grid.appendChild(empty);
+        return;
+      }
+
+      shots.forEach((shot, index) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'group overflow-hidden rounded-2xl border border-white/10 bg-slate-950/70 text-left transition hover:border-orange-400/40';
+        card.addEventListener('click', () => openLightbox(shot));
+
+        const img = document.createElement('img');
+        img.src = shot.url;
+        img.alt = shot.title || `Screenshot ${index + 1}`;
+        img.className = 'h-44 w-full object-cover transition duration-300 group-hover:scale-105';
+        img.onerror = () => {
+          img.src = 'https://placehold.co/640x360/0f172a/f97316?text=Clan+Manager';
+        };
+
+        const captionBox = document.createElement('div');
+        captionBox.className = 'p-3';
+        const titleEl = document.createElement('p');
+        titleEl.className = 'truncate text-xs font-bold text-white';
+        titleEl.textContent = shot.title || `Screen ${index + 1}`;
+        captionBox.appendChild(titleEl);
+
+        card.appendChild(img);
+        card.appendChild(captionBox);
+        grid.appendChild(card);
+      });
+    }
+
+    function syncAdminPanels() {
+      const isSignedIn = Boolean(currentSessionUser);
+      const lockEmoji = document.getElementById('adminLockEmoji');
+      const lockLabel = document.getElementById('adminLockLabel');
+      const loginForm = document.getElementById('adminLoginForm');
+      const dashboardView = document.getElementById('adminDashboardView');
+      const subtitle = document.getElementById('adminModalSubtitle');
+      const signedEmailEl = document.getElementById('signedInAdminEmail');
+      const verInput = document.getElementById('releaseVersionInput');
+      const sizeInput = document.getElementById('releaseSizeInput');
+
+      if (lockEmoji) lockEmoji.textContent = isSignedIn ? '🔓' : '🔒';
+      if (lockLabel) lockLabel.textContent = isSignedIn ? 'Admin' : 'Admin';
+
+      if (loginForm) loginForm.classList.toggle('hidden', isSignedIn);
+      if (dashboardView) dashboardView.classList.toggle('hidden', !isSignedIn);
+
+      if (subtitle) {
+        subtitle.textContent = isSignedIn
+          ? 'Authenticated Admin Release Controls'
+          : supabaseClient
+          ? 'Sign in with your Supabase Admin email & password'
+          : 'Configure Supabase URL & Anon Key to enable cloud admin login';
+      }
+
+      if (signedEmailEl) {
+        signedEmailEl.textContent = currentSessionUser?.email || 'Admin';
+      }
+
+      if (verInput && document.activeElement !== verInput) {
+        verInput.value = releaseState.version || 'v1.0.0';
+      }
+      if (sizeInput && document.activeElement !== sizeInput) {
+        sizeInput.value = releaseState.fileSize || '18.4 MB';
+      }
+    }
+
+    function renderUI() {
+      const appName = releaseState.appName || 'Clan Manager';
+      const version = releaseState.version || 'v1.0.0';
+      const size = releaseState.fileSize || '18.4 MB';
+
+      document.title = `${appName} — Android Companion APK Portal`;
+
+      const headerName = document.getElementById('headerAppName');
+      const heroTitle = document.getElementById('heroTitle');
+      const badge = document.getElementById('headerVersionBadge');
+      const dlVer = document.getElementById('downloadVersionText');
+      const dlSize = document.getElementById('downloadSizeText');
+      const cloudStatus = document.getElementById('cloudStatusText');
+      const directLink = document.getElementById('directApkLink');
+
+      if (headerName) headerName.textContent = appName;
+      if (heroTitle) heroTitle.textContent = appName;
+      if (badge) badge.textContent = version;
+      if (dlVer) dlVer.textContent = version;
+      if (dlSize) dlSize.textContent = size;
+
+      if (cloudStatus) {
+        if (supabaseClient) {
+          cloudStatus.textContent = releaseState.apkDownloadUrl ? 'Cloud APK Ready' : 'Cloud Connected';
+          cloudStatus.className = 'text-emerald-400 font-medium';
+        } else {
+          cloudStatus.textContent = 'Supabase Keys Not Set';
+          cloudStatus.className = 'text-amber-300';
+        }
+      }
+
+      if (directLink) {
+        if (releaseState.apkDownloadUrl) {
+          directLink.href = releaseState.apkDownloadUrl;
+          directLink.download = releaseState.apkFileName || `Clan-Manager-${version}.apk`;
+          directLink.classList.remove('hidden');
+        } else {
+          directLink.classList.add('hidden');
+        }
+      }
+
+      renderScreenshotsGrid();
+      syncAdminPanels();
+    }
+
+    window.renderUI = renderUI;
+
+    async function loadPublishedReleaseFromSupabase() {
+      loadLocalFallbackState();
+      renderUI();
+
+      if (!supabaseClient) return;
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('app_releases')
+          .select('*')
+          .order('id', { ascending: false })
+          .limit(1);
+
+        if (error) {
+          console.warn('Supabase release fetch error:', error.message);
+          return;
+        }
+
+        if (Array.isArray(data) && data.length > 0) {
+          const row = data[0];
+          releaseState = {
+            id: row.id ?? null,
+            appName: row.app_name || 'Clan Manager',
+            version: row.version || 'v1.0.0',
+            fileSize: row.file_size || '18.4 MB',
+            apkFileName: row.apk_file_name || `Clan-Manager-${row.version || 'v1.0.0'}.apk`,
+            apkDownloadUrl: row.apk_download_url || '',
+            screenshots: Array.isArray(row.screenshots) ? row.screenshots : []
+          };
+          saveLocalFallbackState();
+          renderUI();
+        }
+      } catch (err) {
+        console.error('Failed loading release from Supabase:', err);
+      }
+    }
+
+    async function persistReleaseToSupabase() {
+      saveLocalFallbackState();
+      if (!supabaseClient) return { ok: true };
+
+      const payload = {
+        app_name: releaseState.appName || 'Clan Manager',
+        version: releaseState.version || 'v1.0.0',
+        file_size: releaseState.fileSize || '18.4 MB',
+        apk_file_name: releaseState.apkFileName || 'Clan-Manager.apk',
+        apk_download_url: releaseState.apkDownloadUrl || '',
+        screenshots: Array.isArray(releaseState.screenshots) ? releaseState.screenshots : [],
+        updated_at: new Date().toISOString()
+      };
+
+      try {
+        if (releaseState.id) {
+          const { error } = await supabaseClient
+            .from('app_releases')
+            .update(payload)
+            .eq('id', releaseState.id);
+          if (error) return { ok: false, error: error.message };
+          return { ok: true };
+        } else {
+          const { data, error } = await supabaseClient
+            .from('app_releases')
+            .insert([payload])
+            .select()
+            .single();
+          if (error) return { ok: false, error: error.message };
+          if (data?.id) releaseState.id = data.id;
+          return { ok: true };
+        }
+      } catch (err) {
+        return { ok: false, error: err.message || 'Database save failed' };
+      }
+    }
+
+    async function initSupabaseAuthSession() {
+      if (!supabaseClient) {
+        syncAdminPanels();
+        return;
+      }
+
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        currentSessionUser = data?.session?.user || null;
+        syncAdminPanels();
+
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          currentSessionUser = session?.user || null;
+          syncAdminPanels();
+        });
+      } catch (err) {
+        console.error('Session check failed:', err);
+      }
+    }
+
+    function openLightbox(shot) {
+      const modal = document.getElementById('lightboxModal');
+      const img = document.getElementById('lightboxImg');
+      const title = document.getElementById('lightboxTitle');
+      if (!modal || !img || !title) return;
+      img.src = shot.url;
+      title.textContent = shot.title || 'App Screenshot';
+      modal.classList.remove('hidden');
+    }
+
+    document.getElementById('closeLightboxBtn')?.addEventListener('click', () => {
+      document.getElementById('lightboxModal')?.classList.add('hidden');
+    });
+
+    document.getElementById('lightboxModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'lightboxModal') {
+        e.currentTarget.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('openAdminBtn')?.addEventListener('click', () => {
+      const errEl = document.getElementById('adminAuthError');
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+      syncAdminPanels();
+      document.getElementById('adminModal')?.classList.remove('hidden');
+    });
+
+    document.getElementById('closeAdminBtn')?.addEventListener('click', () => {
+      document.getElementById('adminModal')?.classList.add('hidden');
+    });
+
+    document.getElementById('adminModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'adminModal') {
+        e.currentTarget.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('adminLoginForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('adminAuthError');
+      const email = document.getElementById('adminEmailInput')?.value.trim() || '';
+      const password = document.getElementById('adminPasswordInput')?.value || '';
+
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+
+      if (!supabaseClient) {
+        if (errEl) {
+          errEl.textContent = 'Please configure SUPABASE_URL and SUPABASE_ANON_KEY first.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const submitBtn = document.getElementById('adminLoginSubmitBtn');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+      }
+
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+
+        if (error) {
+          if (errEl) {
+            errEl.textContent = error.message || 'Invalid email or password.';
+            errEl.classList.remove('hidden');
+          }
+          return;
+        }
+
+        currentSessionUser = data?.user || null;
+        document.getElementById('adminPasswordInput').value = '';
+        syncAdminPanels();
+        showToast('Signed in to Admin');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Authentication error occurred.';
+          errEl.classList.remove('hidden');
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign In';
+        }
+      }
+    });
+
+    document.getElementById('adminSignOutBtn')?.addEventListener('click', async () => {
+      if (supabaseClient) {
+        await supabaseClient.auth.signOut();
+      }
+      currentSessionUser = null;
+      syncAdminPanels();
+      showToast('Signed out');
+    });
+
+    document.getElementById('apkFileInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const sizeInput = document.getElementById('releaseSizeInput');
+      if (sizeInput) {
+        sizeInput.value = formatBytes(file.size);
+      }
+    });
+
+    document.getElementById('publishReleaseBtn')?.addEventListener('click', async () => {
+      if (!currentSessionUser) {
+        showToast('Admin sign-in required');
+        return;
+      }
+
+      const verInput = document.getElementById('releaseVersionInput');
+      const sizeInput = document.getElementById('releaseSizeInput');
+      const fileInput = document.getElementById('apkFileInput');
+      const publishBtn = document.getElementById('publishReleaseBtn');
+
+      const version = (verInput?.value || '').trim() || 'v1.0.0';
+      const fileSize = (sizeInput?.value || '').trim() || '18.4 MB';
+      const file = fileInput?.files?.[0] || null;
+
+      if (publishBtn) {
+        publishBtn.disabled = true;
+        publishBtn.textContent = 'Publishing...';
+      }
+
+      try {
+        let downloadUrl = releaseState.apkDownloadUrl;
+        let storedFileName = releaseState.apkFileName;
+
+        if (file) {
+          storedFileName = file.name;
+          releaseState.fileSize = formatBytes(file.size);
+
+          if (supabaseClient) {
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const objectPath = `releases/${Date.now()}-${safeName}`;
+            const { error: upErr } = await supabaseClient.storage
+              .from('apk-releases')
+              .upload(objectPath, file, {
+                cacheControl: '3600',
+                upsert: true,
+                contentType: 'application/vnd.android.package-archive'
+              });
+
+            if (upErr) {
+              showToast(`Upload failed: ${upErr.message}`);
+              return;
+            }
+
+            const { data: pubUrlData } = supabaseClient.storage
+              .from('apk-releases')
+              .getPublicUrl(objectPath);
+
+            if (pubUrlData?.publicUrl) {
+              downloadUrl = pubUrlData.publicUrl;
+            }
+          } else {
+            downloadUrl = URL.createObjectURL(file);
+          }
+        }
+
+        releaseState.version = version;
+        if (!file) {
+          releaseState.fileSize = fileSize;
+        }
+        releaseState.apkFileName = storedFileName;
+        releaseState.apkDownloadUrl = downloadUrl;
+
+        const saveResult = await persistReleaseToSupabase();
+        if (!saveResult.ok) {
+          showToast(`Database error: ${saveResult.error}`);
+          return;
+        }
+
+        renderUI();
+        if (fileInput) fileInput.value = '';
+        showToast(`Published ${releaseState.version}`);
+      } catch (err) {
+        console.error('Publish error:', err);
+        showToast('Could not publish release');
+      } finally {
+        if (publishBtn) {
+          publishBtn.disabled = false;
+          publishBtn.textContent = 'Save & Publish Release';
+        }
+      }
+    });
+
+    document.getElementById('uploadScreenshotBtn')?.addEventListener('click', async () => {
+      if (!currentSessionUser) {
+        showToast('Admin sign-in required');
+        return;
+      }
+
+      const titleInput = document.getElementById('screenshotTitleInput');
+      const fileInput = document.getElementById('screenshotFileInput');
+      const uploadBtn = document.getElementById('uploadScreenshotBtn');
+      const file = fileInput?.files?.[0];
+
+      if (!file) {
+        showToast('Please select an image file first');
+        return;
+      }
+
+      if (uploadBtn) {
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = 'Uploading...';
+      }
+
+      try {
+        let imageUrl = URL.createObjectURL(file);
+
+        if (supabaseClient) {
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const shotPath = `shots/${Date.now()}-${safeName}`;
+          const { error: shotErr } = await supabaseClient.storage
+            .from('app-screenshots')
+            .upload(shotPath, file, {
+              cacheControl: '3600',
+              upsert: false,
+              contentType: file.type
+            });
+
+          if (shotErr) {
+            showToast(`Screenshot upload failed: ${shotErr.message}`);
+            return;
+          }
+
+          const { data: pubShot } = supabaseClient.storage
+            .from('app-screenshots')
+            .getPublicUrl(shotPath);
+
+          if (pubShot?.publicUrl) {
+            imageUrl = pubShot.publicUrl;
+          }
+        }
+
+        const caption =
+          (titleInput?.value || '').trim() ||
+          file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ');
+
+        releaseState.screenshots = [
+          {
+            id: `${Date.now()}`,
+            title: caption,
+            url: imageUrl
+          },
+          ...(releaseState.screenshots || [])
+        ];
+
+        const saveResult = await persistReleaseToSupabase();
+        if (!saveResult.ok) {
+          showToast(`Database error: ${saveResult.error}`);
+          return;
+        }
+
+        if (titleInput) titleInput.value = '';
+        if (fileInput) fileInput.value = '';
+        renderUI();
+        showToast('Screenshot added');
+      } catch (err) {
+        console.error('Screenshot upload error:', err);
+        showToast('Failed to upload screenshot');
+      } finally {
+        if (uploadBtn) {
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = 'Upload Screenshot';
+        }
+      }
+    });
+
+    document.getElementById('downloadApkBtn')?.addEventListener('click', () => {
+      if (releaseState.apkDownloadUrl) {
+        const link = document.createElement('a');
+        link.href = releaseState.apkDownloadUrl;
+        link.download = releaseState.apkFileName || `Clan-Manager-${releaseState.version}.apk`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        showToast(`Starting download (${releaseState.version})`);
+      } else {
+        showToast('APK file is not published yet');
+      }
+    });
+
+    try {
+      renderUI();
+      initSupabaseAuthSession();
+      loadPublishedReleaseFromSupabase();
+    } catch (err) {
+      console.error('Initialization error:', err);
+    }
+  </script>
+</body>
+</html>
